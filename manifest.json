@@ -1,0 +1,18 @@
+{
+  "name": "Asiacell Field Portal",
+  "short_name": "أبراج آسياسيل",
+  "description": "نظام إدارة ومتابعة أبراج آسياسيل الميداني",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1724",
+  "theme_color": "#0b1724",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
