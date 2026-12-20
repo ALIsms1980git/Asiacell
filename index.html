@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة أبراج الاتصال — Asiacell Field Portal</title>
+  <!-- مكتبات استيراد وتصدير Excel و KMZ عبر CDN -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #334155;
+      --primary: #e11d48;
+      --accent: #0ea5e9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Compact Single-Row Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      width: 100%;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: 0.2s;
+      color: #fff;
+      background: var(--surface-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .btn-primary { background: var(--primary); }
+    .btn-accent { background: var(--accent); }
+    .btn-success { background: var(--success); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-danger { background: #991b1b; }
+
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    /* Collapsible Import Box */
+    .import-box {
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .import-box.hidden {
+      display: none;
+    }
+
+    /* Prominent Search Panel */
+    .search-panel {
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 20px rgba(14, 165, 233, 0.25);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-panel input {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--accent);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .search-panel input:focus {
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25);
+    }
+
+    .search-btn-main {
+      width: 100%;
+      padding: 11px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    /* Stats Trigger Button */
+    .stats-trigger-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .stats-trigger-btn {
+      padding: 9px 26px;
+      font-size: 0.9rem;
+      border: 1.5px solid var(--accent);
+      background: var(--surface);
+      border-radius: 8px;
+    }
+
+    /* Form Inputs */
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* Sites Grid */
+    .sites-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .empty-hint {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 30px 16px;
+      font-size: 0.95rem;
+    }
+
+    .site-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .site-id {
+      background: rgba(225, 29, 72, 0.15);
+      color: #fb7185;
+      border: 1px solid rgba(225, 29, 72, 0.3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: inline-block;
+    }
+
+    .site-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .vendor-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .v-Huawei { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .v-NEC { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .v-Nokia { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+    .v-None { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+
+    .info-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .info-item {
+      background: rgba(15, 23, 42, 0.5);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .info-item span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+
+    .info-item strong {
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .phone-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .info-full {
+      grid-column: 1 / -1;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-actions .btn {
+      flex: 1;
+      padding: 9px;
+      font-size: 0.82rem;
+    }
+
+    .btn-map {
+      background: #0284c7;
+    }
+
+    .btn-map.disabled {
+      background: #334155;
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 550px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .form-full {
+      grid-column: 1 / -1;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Delete Confirm Modal */
+    .confirm-modal {
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .confirm-modal p {
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .confirm-modal .modal-footer {
+      justify-content: center;
+    }
+
+    /* Stats Modal Results */
+    .stats-result-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    .stats-node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .stats-node-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--success);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 2000;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">ASIACELL</div>
+    <div>
+      <h1>دليل أبراج الاتصال والـ Microwave</h1>
+      <p>إدارة المواقع، المهندسين، الإحداثيات، ونوع اللنك</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="openModal()">➕ إضافة برج</button>
+    <button class="btn btn-accent" onclick="toggleImportBox()">📂 دمج Excel/KMZ</button>
+    <button class="btn btn-success" onclick="exportExcel()">📊 تصدير Excel</button>
+    <button class="btn" onclick="exportBackup()">💾 حفظ JSON</button>
+    <label class="btn btn-warning" style="margin:0;">
+      📤 رفع JSON
+      <input type="file" id="jsonUpload" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </label>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Collapsible Import Box -->
+  <div class="import-box hidden" id="importBox">
+    <div>
+      <strong>⚡ استيراد ودمج الملفات تلقائياً (Excel + KMZ/KML):</strong>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+        اختر ملف الإكسل وملف الـ KMZ ليتم مطابقة الـ ID مع الإحداثيات وحفظها في المتصفح.
+      </p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <label class="btn btn-accent">
+        1. ملف Excel (.xlsx)
+        <input type="file" id="excelInput" accept=".xlsx,.xls" style="display:none" onchange="handleExcelUpload(event)" />
+      </label>
+      <label class="btn btn-primary">
+        2. ملف الإحداثيات (.kmz/.kml)
+        <input type="file" id="kmzInput" accept=".kmz,.kml" style="display:none" onchange="handleKmzUpload(event)" />
+      </label>
+    </div>
+  </div>
+
+  <!-- Prominent Search Box -->
+  <div class="search-panel">
+    <input type="text" id="searchInput" placeholder="🔍 ابحث بالـ ID (مثل MOS4070) أو اسم البرج أو المهندس أو Node..." onkeydown="if(event.key==='Enter') resetAndRender()" />
+    <button class="btn btn-accent search-btn-main" onclick="resetAndRender()">🔍 بحث</button>
+  </div>
+
+  <!-- Stats Button -->
+  <div class="stats-trigger-wrap">
+    <button class="btn stats-trigger-btn" onclick="openStatsModal()">📊 إحصائيات</button>
+  </div>
+
+  <!-- Sites Grid -->
+  <div class="sites-grid" id="sitesGrid"></div>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="modal-backdrop" id="siteModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">إضافة برج جديد</h2>
+      <button class="btn" onclick="closeModal()">✖</button>
+    </div>
+    <form id="siteForm" onsubmit="saveSite(event)">
+      <input type="hidden" id="editIndex" value="-1" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>رقم الموقع (Site ID) *</label>
+          <input type="text" id="f_id" required placeholder="مثال: MOS4070" />
+        </div>
+        <div class="form-group">
+          <label>اسم البرج (Site Name) *</label>
+          <input type="text" id="f_name" required placeholder="مثال: Mosul Dam" />
+        </div>
+        <div class="form-group">
+          <label>مهندس البور (Power Eng.)</label>
+          <select id="f_powerEng"></select>
+        </div>
+        <div class="form-group">
+          <label>مهندس التليكوم (Telecom Eng.)</label>
+          <select id="f_telecomEng"></select>
+        </div>
+        <div class="form-group">
+          <label>رقم الهاتف (Phone)</label>
+          <input type="tel" id="f_phone" placeholder="مثال: 07740889426" />
+        </div>
+        <div class="form-group">
+          <label>الكلستر (CLS No. / Name)</label>
+          <select id="f_clsNo"></select>
+        </div>
+        <div class="form-group">
+          <label>النود الخاص بالبرج (Node)</label>
+          <input type="text" id="f_node" placeholder="مثال: MOS4051" />
+        </div>
+        <div class="form-group">
+          <label>نوع اللنك (Link Vendor)</label>
+          <select id="f_linkType">
+            <option value="">-- اختر نوع اللنك --</option>
+            <option value="Huawei">Huawei</option>
+            <option value="NEC">NEC</option>
+            <option value="Nokia">Nokia</option>
+          </select>
+        </div>
+        <div class="form-group form-full">
+          <label>الإحداثيات (Lat, Lon)</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="f_coords" placeholder="مثال: 36.6142, 42.8362" style="flex:1;" />
+            <button type="button" class="btn btn-accent" id="btnGetGPS" onclick="getCurrentGPS()" style="padding:10px 12px; font-size:0.82rem;">📍 موقعي</button>
+          </div>
+        </div>
+        <div class="form-group form-full">
+          <label>معلومات إضافية / ملاحظات فنية</label>
+          <textarea id="f_notes" rows="2" placeholder="اكتب أي تفاصيل إضافية تخص هذا البرج..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+        <button type="submit" class="btn btn-primary">💾 حفظ البيانات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Stats Modal -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📊 إحصائيات الأبراج</h2>
+      <button class="btn" onclick="closeStatsModal()">✖</button>
+    </div>
+    <div class="form-grid" style="grid-template-columns: 1fr;">
+      <div class="form-group">
+        <label>اختر مهندس التليكوم (Telecom Eng.):</label>
+        <select id="s_telecomEng" onchange="updateTelecomStats()">
+          <option value="">-- اختر مهندس التليكوم --</option>
+        </select>
+        <div id="s_telecomResult" class="stats-result-box" style="display:none;"></div>
+      </div>
+
+      <div class="form-group" style="margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <label>اختر النود (Node):</label>
+        <select id="s_nodeSelect" onchange="updateNodeStats()">
+          <option value="">-- اختر النود --</option>
+        </select>
+        <div id="s_nodeResult" class="stats-result-box" style="display:none;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" onclick="closeStatsModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal confirm-modal">
+    <div class="modal-header" style="justify-content:center;">
+      <h2>🗑️ تأكيد الحذف</h2>
+    </div>
+    <p id="deleteModalText">هل أنت متأكد من حذف هذا البرج؟</p>
+    <div class="modal-footer">
+      <button type="button" class="btn" onclick="closeDeleteModal()">إلغاء</button>
+      <button type="button" class="btn btn-danger" onclick="confirmDeleteSite()">نعم، احذف</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let sites = [];
+  let kmzCoordinates = {};
+
+  try {
+    const savedSites = localStorage.getItem('asiacell_sites_v1');
+    sites = savedSites ? JSON.parse(savedSites) : [
+      {
+        id: "MOS4070",
+        name: "Mosul Dam",
+        powerEng: "م عمار عبد الحميد",
+        telecomEng: "Ali Samir / 07740889426",
+        phone: "07740889426",
+        clsNo: "R2-MOS-CLS1",
+        clsName: "Ali Hanush",
+        node: "MOS4051",
+        nodeName: "HAROOSHSA",
+        lat: 36.6142,
+        lon: 42.8362,
+        linkType: "Huawei",
+        notes: ""
+      },
+      {
+        id: "MOS4194",
+        name: "Hai Al-Jamia2",
+        powerEng: "م عمار عبد الحميد",
+        telecomEng: "Ali Samir / 07740889426",
+        phone: "07740889426",
+        clsNo: "R2-MOS-CLS4",
+        clsName: "Haider Bashar",
+        node: "MOS4121",
+        nodeName: "Mar Gerguis Church",
+        lat: 36.3688,
+        lon: 43.1415,
+        linkType: "Nokia",
+        notes: ""
+      }
+    ];
+    const savedKmz = localStorage.getItem('asiacell_kmz_v1');
+    kmzCoordinates = savedKmz ? JSON.parse(savedKmz) : {};
+  } catch (err) {
+    console.error("Error reading localStorage:", err);
+  }
+
+  let currentPage = 1;
+  const pageSize = 24;
+  let pendingDeleteIndex = -1;
+
+  function toArabicDigits(num) {
+    return String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  }
+
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isError ? 'var(--primary)' : 'var(--success)';
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3500);
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem('asiacell_sites_v1', JSON.stringify(sites));
+      localStorage.setItem('asiacell_kmz_v1', JSON.stringify(kmzCoordinates));
+    } catch (err) {
+      showToast('❌ تعذر الحفظ في ذاكرة المتصفح', true);
+    }
+    populateDropdowns();
+  }
+
+  function toggleImportBox() {
+    document.getElementById('importBox').classList.toggle('hidden');
+  }
+
+  function populateSelect(el, values, placeholder, selectedVal = '') {
+    const unique = [...new Set(values.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar'));
+    el.innerHTML = `<option value="">${placeholder}</option>` +
+      unique.map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${v}</option>`).join('');
+    if (selectedVal && !unique.includes(selectedVal)) {
+      const opt = document.createElement('option');
+      opt.value = selectedVal;
+      opt.textContent = selectedVal;
+      el.appendChild(opt);
+    }
+    el.value = selectedVal || '';
+  }
+
+  function populateClusterSelect(el, selectedClsNo = '') {
+    const map = new Map();
+    sites.forEach(s => {
+      const no = String(s.clsNo || '').trim();
+      const name = String(s.clsName || '').trim();
+      if (!no && !name) return;
+      const key = no || name;
+      if (!map.has(key)) {
+        map.set(key, { clsNo: no, clsName: name });
+      } else if (name && !map.get(key).clsName) {
+        map.get(key).clsName = name;
+      }
+    });
+
+    const items = [...map.values()].sort((a, b) =>
+      String(a.clsNo || a.clsName).localeCompare(String(b.clsNo || b.clsName), 'ar')
+    );
+
+    el.innerHTML = `<option value="">-- اختر الكلستر --</option>` +
+      items.map(item => {
+        const label = [item.clsNo, item.clsName].filter(Boolean).join(' - ');
+        return `<option value="${String(item.clsNo).replace(/"/g, '&quot;')}" data-cls-name="${String(item.clsName).replace(/"/g, '&quot;')}">${label}</option>`;
+      }).join('');
+
+    if (selectedClsNo && !items.some(i => i.clsNo === selectedClsNo)) {
+      const opt = document.createElement('option');
+      opt.value = selectedClsNo;
+      opt.textContent = selectedClsNo;
+      el.appendChild(opt);
+    }
+    el.value = selectedClsNo || '';
+  }
+
+  function populateDropdowns() {
+    populateSelect(document.getElementById('f_powerEng'), sites.map(s => s.powerEng), '-- اختر مهندس البور --');
+    populateSelect(document.getElementById('f_telecomEng'), sites.map(s => s.telecomEng), '-- اختر مهندس التليكوم --');
+    populateClusterSelect(document.getElementById('f_clsNo'));
+
+    const sTelecom = document.getElementById('s_telecomEng');
+    const sNode = document.getElementById('s_nodeSelect');
+    if (sTelecom) populateSelect(sTelecom, sites.map(s => s.telecomEng), '-- اختر مهندس التليكوم --', sTelecom.value);
+    if (sNode) populateSelect(sNode, sites.map(s => s.node), '-- اختر النود --', sNode.value);
+  }
+
+  function openStatsModal() {
+    populateDropdowns();
+    document.getElementById('s_telecomResult').style.display = 'none';
+    document.getElementById('s_nodeResult').style.display = 'none';
+    document.getElementById('s_telecomEng').value = '';
+    document.getElementById('s_nodeSelect').value = '';
+    document.getElementById('statsModal').classList.add('open');
+  }
+
+  function closeStatsModal() {
+    document.getElementById('statsModal').classList.remove('open');
+  }
+
+  function updateTelecomStats() {
+    const eng = document.getElementById('s_telecomEng').value;
+    const box = document.getElementById('s_telecomResult');
+    if (!eng) {
+      box.style.display = 'none';
+      return;
+    }
+    const count = sites.filter(s => s.telecomEng === eng).length;
+    box.innerHTML = `المهندس: <strong>${eng}</strong><br><span style="color:var(--accent); font-weight:700;">مجموع الأبراج: ${toArabicDigits(count)} برج</span>`;
+    box.style.display = 'block';
+  }
+
+  function updateNodeStats() {
+    const node = document.getElementById('s_nodeSelect').value;
+    const box = document.getElementById('s_nodeResult');
+    if (!node) {
+      box.style.display = 'none';
+      return;
+    }
+    const matched = sites.filter(s => String(s.node || '').trim() === node);
+    const listHtml = matched.length
+      ? `<div class="stats-node-list">${matched.map(s => `
+          <div class="stats-node-item">
+            <strong style="color:#fb7185;">${s.id}</strong>
+            <span>${s.name || 'بدون اسم'}</span>
+          </div>
+        `).join('')}</div>`
+      : '';
+    box.innerHTML = `عدد الأبراج على النود (<strong>${node}</strong>): <strong style="color:var(--accent);">${toArabicDigits(matched.length)} برج</strong>${listHtml}`;
+    box.style.display = 'block';
+  }
+
+  function handleExcelUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const wb = XLSX.read(evt.target.result, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+        const existingMap = {};
+        sites.forEach(s => { existingMap[String(s.id).toUpperCase()] = s; });
+
+        const newSites = [];
+        rows.forEach(r => {
+          const id = String(r['ID'] || r['id'] || '').trim();
+          if (!id) return;
+          const uid = id.toUpperCase();
+          const prev = existingMap[uid] || {};
+          const kmz = kmzCoordinates[uid];
+          const nodeVal = String(r['Node'] || '').trim();
+          const nodeNameVal = String(r['Name Node'] || r['Node Name'] || '').trim();
+
+          newSites.push({
+            id,
+            name: String(r['Name'] || '').trim(),
+            powerEng: String(r['Power Eng.'] || r['Power Eng'] || '').trim(),
+            telecomEng: String(r['Telecom Eng.'] || r['Telecom Eng'] || '').trim(),
+            phone: String(r['Phone'] || r['phone'] || prev.phone || '').trim(),
+            clsNo: String(r['CLS No.'] || r['CLS No'] || '').trim(),
+            clsName: String(r['CLS Name'] || prev.clsName || '').trim(),
+            node: nodeVal === '#N/A' ? '' : nodeVal,
+            nodeName: nodeNameVal === '#N/A' ? '' : nodeNameVal,
+            lat: kmz ? kmz.lat : (prev.lat || null),
+            lon: kmz ? kmz.lon : (prev.lon || null),
+            linkType: prev.linkType || '',
+            notes: prev.notes || ''
+          });
+        });
+
+        sites = newSites;
+        saveData();
+        resetAndRender();
+        showToast(`✅ تم استيراد ${toArabicDigits(sites.length)} برج بنجاح`);
+      } catch (err) {
+        console.error(err);
+        showToast('❌ حدث خطأ أثناء قراءة ملف Excel', true);
+      }
+    };
+    reader.readAsBinaryString(file);
+  }
+
+  async function handleKmzUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      let kmlText = '';
+      if (file.name.toLowerCase().endsWith('.kmz')) {
+        const zip = await JSZip.loadAsync(file);
+        const kmlFile = Object.keys(zip.files).find(n => n.toLowerCase().endsWith('.kml'));
+        if (!kmlFile) throw new Error('KML not found inside KMZ');
+        kmlText = await zip.files[kmlFile].async('string');
+      } else {
+        kmlText = await file.text();
+      }
+
+      const xml = new DOMParser().parseFromString(kmlText, 'text/xml');
+      const placemarks = xml.getElementsByTagName('Placemark');
+      let count = 0;
+
+      for (let i = 0; i < placemarks.length; i++) {
+        const nameEl = placemarks[i].getElementsByTagName('name')[0];
+        const coordEl = placemarks[i].getElementsByTagName('coordinates')[0];
+        if (nameEl && coordEl) {
+          const rawId = nameEl.textContent.trim().toUpperCase();
+          const parts = coordEl.textContent.trim().split(',');
+          const lon = parseFloat(parts[0]);
+          const lat = parseFloat(parts[1]);
+          if (!isNaN(lat) && !isNaN(lon)) {
+            kmzCoordinates[rawId] = { lat, lon };
+            count++;
+          }
+        }
+      }
+
+      sites.forEach(s => {
+        const kmz = kmzCoordinates[String(s.id).toUpperCase()];
+        if (kmz) {
+          s.lat = kmz.lat;
+          s.lon = kmz.lon;
+        }
+      });
+
+      saveData();
+      renderSites();
+      showToast(`📍 تم استخراج ${toArabicDigits(count)} إحداثية بنجاح`);
+    } catch (err) {
+      console.error(err);
+      showToast('❌ تعذر قراءة ملف KMZ/KML', true);
+    }
+  }
+
+  function getFilteredSites() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    if (!q) return [];
+    return sites.filter(s => {
+      return [s.id, s.name, s.telecomEng, s.phone, s.powerEng, s.clsNo, s.clsName]
+        .some(v => String(v || '').toLowerCase().includes(q));
+    });
+  }
+
+  function openMapsMe(lat, lon, label) {
+    if (lat === null || lon === null || isNaN(lat) || isNaN(lon)) return;
+    const safeLabel = encodeURIComponent(label || 'Site');
+    const primaryUrl = `mapsme://map?ll=${lat},${lon}&z=16&label=${safeLabel}`;
+    const fallbackUrl = `ge0://map?ll=${lat},${lon}&z=16&label=${safeLabel}`;
+
+    window.location.href = primaryUrl;
+    setTimeout(() => {
+      if (!document.hidden) {
+        window.location.href = fallbackUrl;
+      }
+    }, 900);
+  }
+
+  function deleteSite(index) {
+    if (index < 0 || index >= sites.length) return;
+    pendingDeleteIndex = index;
+    const site = sites[index];
+    document.getElementById('deleteModalText').textContent = `هل أنت متأكد من حذف البرج (${site.id} - ${site.name || 'بدون اسم'})؟`;
+    document.getElementById('deleteModal').classList.add('open');
+  }
+
+  function closeDeleteModal() {
+    pendingDeleteIndex = -1;
+    document.getElementById('deleteModal').classList.remove('open');
+  }
+
+  function confirmDeleteSite() {
+    if (pendingDeleteIndex < 0 || pendingDeleteIndex >= sites.length) {
+      closeDeleteModal();
+      return;
+    }
+    sites.splice(pendingDeleteIndex, 1);
+    closeDeleteModal();
+    saveData();
+    renderSites();
+    showToast('🗑️ تم حذف البرج بنجاح');
+  }
+
+  function renderSites() {
+    const grid = document.getElementById('sitesGrid');
+    const pag = document.getElementById('pagination');
+    const q = document.getElementById('searchInput').value.trim();
+
+    if (!q) {
+      grid.innerHTML = `<div class="empty-hint">اكتب في مربع البحث ثم اضغط على زر "بحث" لعرض الأبراج.</div>`;
+      pag.innerHTML = '';
+      return;
+    }
+
+    const filtered = getFilteredSites();
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-hint">لا توجد نتائج مطابقة لبحثك.</div>`;
+      pag.innerHTML = '';
+      return;
+    }
+
+    const totalPages = Math.ceil(filtered.length / pageSize);
+    currentPage = Math.min(currentPage, totalPages);
+    const slice = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+    grid.innerHTML = slice.map(s => {
+      const idx = sites.indexOf(s);
+      const vClass = ['Huawei', 'NEC', 'Nokia'].includes(s.linkType) ? `v-${s.linkType}` : 'v-None';
+      const hasCoords = s.lat !== null && s.lon !== null && !isNaN(s.lat) && !isNaN(s.lon);
+      const safeTitle = String(`${s.id} ${s.name || ''}`).replace(/'/g, "\\'");
+      const rawPhone = String(s.phone || '').trim();
+      const telHref = rawPhone.replace(/[^\d+]/g, '');
+
+      return `
+        <div class="site-card">
+          <div class="card-header">
+            <div>
+              <span class="site-id">${s.id}</span>
+              <div class="site-name">${s.name || 'بدون اسم'}</div>
+            </div>
+            <span class="vendor-badge ${vClass}">${s.linkType || 'غير محدد'}</span>
+          </div>
+          <div class="info-list">
+            <div class="info-item"><span>مهندس التليكوم</span><strong>${s.telecomEng || '-'}</strong></div>
+            <div class="info-item"><span>مهندس البور</span><strong>${s.powerEng || '-'}</strong></div>
+            <div class="info-item"><span>رقم الهاتف</span><strong>${rawPhone ? `<a class="phone-link" href="tel:${telHref}">📞 ${rawPhone}</a>` : '-'}</strong></div>
+            <div class="info-item"><span>النود</span><strong>${s.node || '-'}</strong></div>
+            <div class="info-item info-full"><span>الكلستر</span><strong style="font-size:0.76rem; line-height:1.35;">${[s.clsNo, s.clsName].filter(Boolean).join(' - ') || '-'}</strong></div>
+            <div class="info-item info-full"><span>الإحداثيات</span><strong>${hasCoords ? `${s.lat}, ${s.lon}` : 'غير متوفرة'}</strong></div>
+            ${s.notes ? `<div class="info-item info-full"><span>ملاحظات</span><strong>${s.notes}</strong></div>` : ''}
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-map ${hasCoords ? '' : 'disabled'}" ${hasCoords ? `onclick="openMapsMe(${s.lat}, ${s.lon}, '${safeTitle}')"` : 'disabled'}>
+              🗺️ فتح الخريطة
+            </button>
+            <button class="btn" onclick="openModal(${idx})">✏️ تعديل</button>
+            <button class="btn btn-danger" onclick="deleteSite(${idx})">🗑️ حذف</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    pag.innerHTML = totalPages > 1
+      ? `<button class="btn" onclick="changePage(-1)" ${currentPage === 1 ? 'disabled' : ''}>السابق</button>
+         <span>صفحة ${toArabicDigits(currentPage)} من ${toArabicDigits(totalPages)}</span>
+         <button class="btn" onclick="changePage(1)" ${currentPage === totalPages ? 'disabled' : ''}>التالي</button>`
+      : '';
+  }
+
+  function changePage(delta) {
+    currentPage += delta;
+    renderSites();
+  }
+
+  function resetAndRender() {
+    currentPage = 1;
+    renderSites();
+  }
+
+  function openModal(index = -1) {
+    populateDropdowns();
+    document.getElementById('editIndex').value = index;
+    const isEdit = index >= 0;
+    document.getElementById('modalTitle').textContent = isEdit ? 'تعديل بيانات البرج' : 'إضافة برج جديد';
+
+    if (isEdit) {
+      const s = sites[index];
+      populateClusterSelect(document.getElementById('f_clsNo'), s.clsNo || '');
+      document.getElementById('f_id').value = s.id || '';
+      document.getElementById('f_name').value = s.name || '';
+      document.getElementById('f_powerEng').value = s.powerEng || '';
+      document.getElementById('f_telecomEng').value = s.telecomEng || '';
+      document.getElementById('f_phone').value = s.phone || '';
+      document.getElementById('f_clsNo').value = s.clsNo || '';
+      document.getElementById('f_node').value = s.node || '';
+      document.getElementById('f_linkType').value = s.linkType || '';
+      document.getElementById('f_coords').value = (s.lat !== null && s.lon !== null) ? `${s.lat}, ${s.lon}` : '';
+      document.getElementById('f_notes').value = s.notes || '';
+    } else {
+      document.getElementById('siteForm').reset();
+      populateClusterSelect(document.getElementById('f_clsNo'));
+    }
+
+    document.getElementById('siteModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('siteModal').classList.remove('open');
+  }
+
+  function getCurrentGPS() {
+    const btn = document.getElementById('btnGetGPS');
+    const coordsInput = document.getElementById('f_coords');
+
+    if (!navigator.geolocation) {
+      showToast('❌ المتصفح لا يدعم تحديد الموقع (GPS)', true);
+      return;
+    }
+
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ جاري الجلب...';
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude.toFixed(6);
+        const lon = position.coords.longitude.toFixed(6);
+        coordsInput.value = `${lat}, ${lon}`;
+        btn.disabled = false;
+        btn.textContent = originalText;
+        showToast('📍 تم جلب إحداثيات موقعك الحالي بنجاح');
+      },
+      (error) => {
+        btn.disabled = false;
+        btn.textContent = originalText;
+        let msg = 'تعذر جلب الموقع الحالي';
+        if (error.code === error.PERMISSION_DENIED) {
+          msg = 'يرجى السماح بصلاحية الوصول إلى الموقع (GPS)';
+        } else if (error.code === error.POSITION_UNAVAILABLE) {
+          msg = 'خدمة تحديد الموقع غير متوفرة حالياً';
+        } else if (error.code === error.TIMEOUT) {
+          msg = 'انتهت مهلة تحديد الموقع، حاول مرة أخرى';
+        }
+        showToast(`❌ ${msg}`, true);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  function saveSite(e) {
+    e.preventDefault();
+    const index = parseInt(document.getElementById('editIndex').value, 10);
+    const coordsRaw = document.getElementById('f_coords').value.trim();
+    let lat = null, lon = null;
+
+    if (coordsRaw) {
+      const parts = coordsRaw.split(',').map(p => parseFloat(p.trim()));
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        lat = parts[0];
+        lon = parts[1];
+      }
+    }
+
+    const prev = index >= 0 ? sites[index] : {};
+    const clsSelect = document.getElementById('f_clsNo');
+    const selectedClsOption = clsSelect.options[clsSelect.selectedIndex];
+    const selectedClsName = selectedClsOption ? (selectedClsOption.dataset.clsName || '') : '';
+
+    const record = {
+      id: document.getElementById('f_id').value.trim(),
+      name: document.getElementById('f_name').value.trim(),
+      powerEng: document.getElementById('f_powerEng').value,
+      telecomEng: document.getElementById('f_telecomEng').value,
+      phone: document.getElementById('f_phone').value.trim(),
+      clsNo: clsSelect.value,
+      clsName: selectedClsName || prev.clsName || '',
+      node: document.getElementById('f_node').value.trim(),
+      nodeName: prev.nodeName || '',
+      linkType: document.getElementById('f_linkType').value,
+      lat,
+      lon,
+      notes: document.getElementById('f_notes').value.trim()
+    };
+
+    if (index >= 0) {
+      sites[index] = record;
+    } else {
+      sites.push(record);
+    }
+
+    saveData();
+    closeModal();
+    renderSites();
+    showToast('💾 تم حفظ بيانات البرج بنجاح');
+  }
+
+  function exportExcel() {
+    try {
+      const ws = XLSX.utils.json_to_sheet(sites);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sites');
+      XLSX.writeFile(wb, 'Asiacell_Sites.xlsx');
+    } catch (err) {
+      showToast('❌ تعذر تصدير ملف Excel', true);
+    }
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ sites, kmzCoordinates }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'asiacell_backup.json';
+    a.click();
+  }
+
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      try {
+        const data = JSON.parse(evt.target.result);
+        if (Array.isArray(data.sites)) sites = data.sites;
+        if (data.kmzCoordinates) kmzCoordinates = data.kmzCoordinates;
+        saveData();
+        resetAndRender();
+        showToast('✅ تم رفع النسخة الاحتياطية بنجاح');
+      } catch (err) {
+        showToast('❌ ملف JSON غير صالح', true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  populateDropdowns();
+  renderSites();
+</script>
+</body>
+</html>
