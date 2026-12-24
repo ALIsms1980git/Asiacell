@@ -827,56 +827,67 @@
   }
 
   function handleExcelUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      try {
-        const wb = XLSX.read(evt.target.result, { type: 'binary' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      const wb = XLSX.read(evt.target.result, { type: 'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      const existingMap = {};
+      sites.forEach(s => { existingMap[String(s.id).toUpperCase()] = s; });
 
-        const existingMap = {};
-        sites.forEach(s => { existingMap[String(s.id).toUpperCase()] = s; });
+      const newSites = [];
+      rows.forEach(r => {
+        const id = String(r['ID'] || r['id'] || '').trim();
+        if (!id) return;
+        const uid = id.toUpperCase();
+        const prev = existingMap[uid] || {};
+        const kmz = kmzCoordinates[uid];
+        const nodeVal = String(r['Node'] || '').trim();
+        const nodeNameVal = String(r['Name Node'] || r['Node Name'] || '').trim();
 
-        const newSites = [];
-        rows.forEach(r => {
-          const id = String(r['ID'] || r['id'] || '').trim();
-          if (!id) return;
-          const uid = id.toUpperCase();
-          const prev = existingMap[uid] || {};
-          const kmz = kmzCoordinates[uid];
-          const nodeVal = String(r['Node'] || '').trim();
-          const nodeNameVal = String(r['Name Node'] || r['Node Name'] || '').trim();
+        const rawLat = r['lat'] ?? r['Lat'] ?? r['LAT'] ?? r['Latitude'] ?? '';
+        const rawLon = r['lon'] ?? r['Lon'] ?? r['LON'] ?? r['Longitude'] ?? '';
+        const parsedLat = parseFloat(String(rawLat).trim());
+        const parsedLon = parseFloat(String(rawLon).trim());
+        const hasExcelCoords = rawLat !== '' && rawLon !== '' && !isNaN(parsedLat) && !isNaN(parsedLon);
 
-          newSites.push({
-            id,
-            name: String(r['Name'] || '').trim(),
-            powerEng: String(r['Power Eng.'] || r['Power Eng'] || '').trim(),
-            telecomEng: String(r['Telecom Eng.'] || r['Telecom Eng'] || '').trim(),
-            phone: String(r['Phone'] || r['phone'] || prev.phone || '').trim(),
-            clsNo: String(r['CLS No.'] || r['CLS No'] || '').trim(),
-            clsName: String(r['CLS Name'] || prev.clsName || '').trim(),
-            node: nodeVal === '#N/A' ? '' : nodeVal,
-            nodeName: nodeNameVal === '#N/A' ? '' : nodeNameVal,
-            lat: kmz ? kmz.lat : (prev.lat || null),
-            lon: kmz ? kmz.lon : (prev.lon || null),
-            linkType: prev.linkType || '',
-            notes: prev.notes || ''
-          });
+        const finalLat = hasExcelCoords ? parsedLat : (kmz ? kmz.lat : (prev.lat ?? null));
+        const finalLon = hasExcelCoords ? parsedLon : (kmz ? kmz.lon : (prev.lon ?? null));
+
+        if (hasExcelCoords) {
+          kmzCoordinates[uid] = { lat: parsedLat, lon: parsedLon };
+        }
+
+        newSites.push({
+          id,
+          name: String(r['Name'] || '').trim(),
+          powerEng: String(r['Power Eng.'] || r['Power Eng'] || '').trim(),
+          telecomEng: String(r['Telecom Eng.'] || r['Telecom Eng'] || '').trim(),
+          phone: String(r['Phone'] || prev.phone || '').trim(),
+          clsNo: String(r['CLS No.'] || r['CLS No'] || '').trim(),
+          clsName: String(r['CLS Name'] || '').trim(),
+          node: nodeVal === '#N/A' ? '' : nodeVal,
+          nodeName: nodeNameVal === '#N/A' ? '' : nodeNameVal,
+          lat: finalLat,
+          lon: finalLon,
+          linkType: prev.linkType || '',
+          notes: prev.notes || ''
         });
+      });
 
-        sites = newSites;
-        saveData();
-        resetAndRender();
-        showToast(`✅ تم استيراد ${toArabicDigits(sites.length)} برج بنجاح`);
-      } catch (err) {
-        console.error(err);
-        showToast('❌ حدث خطأ أثناء قراءة ملف Excel', true);
-      }
-    };
-    reader.readAsBinaryString(file);
-  }
+      sites = newSites;
+      saveData();
+      resetAndRender();
+      showToast(`✅ تم استيراد ${toArabicDigits(sites.length)} برج بنجاح`);
+    } catch (err) {
+      showToast('❌ حدث خطأ أثناء قراءة ملف Excel', true);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
 
   async function handleKmzUpload(e) {
     const file = e.target.files[0];
